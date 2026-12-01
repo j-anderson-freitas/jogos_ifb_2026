@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "node --test tests/standings.test.ts",
+    "test": "node --test tests/standings.test.ts tests/campusRanking.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

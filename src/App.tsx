@@ -150,6 +150,7 @@ export const App: React.FC = () => {
               {activeTab === 'pontuacao' && (
                 <HybridMedalsTable
                   campuses={campuses}
+                  modalities={modalities}
                   podiums={podiums}
                   matches={matches}
                   teams={teams}
