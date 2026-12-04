@@ -21,11 +21,11 @@ export const M3TopAppBar: React.FC<M3TopAppBarProps> = ({
   onTabChange,
 }) => {
   const navItems = [
+    { id: 'pontuacao', label: 'Pontuação Geral' },
     { id: 'jogos', label: 'Jogos & Programação' },
     { id: 'noticias', label: 'Notícias' },
     { id: 'chaveamento', label: 'Chaveamento' },
     { id: 'classificacao', label: 'Classificação' },
-    { id: 'pontuacao', label: 'Pontuação Geral' },
     { id: 'regulamento', label: 'Regulamento' },
   ];
 

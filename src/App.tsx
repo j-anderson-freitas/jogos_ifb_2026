@@ -23,7 +23,7 @@ export const App: React.FC = () => {
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
     return sessionStorage.getItem('jis_admin_auth') === 'true';
   });
-  const [activeTab, setActiveTab] = useState<string>('jogos');
+  const [activeTab, setActiveTab] = useState<string>('pontuacao');
 
   // Dados reativos consolidados via Custom Hook
   const {
