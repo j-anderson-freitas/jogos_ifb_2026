@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCampusRankings } from '../src/lib/campusRanking.ts';
+import { calculateCampusRankings, calculateModalityPodiums } from '../src/lib/campusRanking.ts';
 import type { Campus, CollectiveTeam, IndividualPodium, Match, Modality } from '../src/types/database.ts';
 
 const CAMPUSES: Campus[] = [
@@ -197,4 +197,117 @@ test('Não duplica medalhas coletivas quando o pódio já foi lançado manualmen
   assert.equal(brasilia.gold, 1);
   assert.equal(brasilia.total_points, 10);
   assert.equal(brasilia.achievements.length, 1);
+});
+
+test('Agrupa premiação por modalidade (premiadas primeiro A-Z, depois em disputa A-Z) e separa subcategorias/provas', () => {
+  const podiums: IndividualPodium[] = [
+    {
+      id: 'p-nat-1',
+      modality_id: 'natacao',
+      event_category: '50m Livre Masc',
+      position: 1,
+      participant_name: 'Lucas Silva',
+      campus_id: 'campus-brasilia',
+      score_time_detail: '28.4s',
+    },
+    {
+      id: 'p-nat-2',
+      modality_id: 'natacao',
+      event_category: '25m Livre Fem',
+      position: 1,
+      participant_name: 'Ana Paula',
+      campus_id: 'campus-taguatinga',
+      score_time_detail: '15.1s',
+    },
+    {
+      id: 'p-nat-3',
+      modality_id: 'natacao',
+      event_category: '50m Livre Masc',
+      position: 2,
+      participant_name: 'Carlos Eduardo',
+      campus_id: 'campus-gama',
+      score_time_detail: '29.0s',
+    },
+    {
+      id: 'p-xad-1',
+      modality_id: 'xadrez-aberto',
+      event_category: 'Geral',
+      position: 1,
+      participant_name: 'Prof. Alexandre',
+      campus_id: 'campus-brasilia',
+    },
+  ];
+
+  const matches: Match[] = [
+    {
+      id: 'm-final-fut',
+      modality_id: 'futsal-masc',
+      phase: 'Final',
+      team_a_id: 't-fut-bsb',
+      team_b_id: 't-fut-tag',
+      team_a_name: 'Águias BSB',
+      team_b_name: 'Fúria Taguá',
+      status: 'Finalizado',
+      score_a: 3,
+      score_b: 1,
+      match_date: '14/11/2026',
+      match_time: '16:00',
+      venue: 'Campus Brasília',
+      round: 5,
+    },
+  ];
+
+  const modPodiums = calculateModalityPodiums({
+    campuses: CAMPUSES,
+    modalities: MODALITIES,
+    teams: TEAMS,
+    matches,
+    podiums,
+  });
+
+  // Premiadas primeiro em ordem A-Z: Futsal -> Natação -> Xadrez; Em disputa por último: Vôlei de Quadra
+  assert.deepEqual(
+    modPodiums.map((m) => `${m.has_podium ? 'P' : 'E'}:${m.display_name}`),
+    [
+      'P:Futsal (Masculino)',
+      'P:Natação (Geral)',
+      'P:Xadrez (Aberto)',
+      'E:Vôlei de Quadra (Misto)',
+    ]
+  );
+
+  // Natação deve separar 25m Livre Fem e 50m Livre Masc em ordem alfabética
+  const natacao = modPodiums.find((m) => m.modality.id === 'natacao')!;
+  assert.equal(natacao.categories.length, 2);
+  assert.equal(natacao.categories[0].category_label, '25m Livre Fem');
+  assert.equal(natacao.categories[0].is_default_category, false);
+  assert.equal(natacao.categories[1].category_label, '50m Livre Masc');
+  assert.deepEqual(
+    natacao.categories[1].entries.map((e) => `${e.position}:${e.participant_name}`),
+    ['1:Lucas Silva', '2:Carlos Eduardo']
+  );
+
+  // Xadrez só tem "Geral" -> is_default_category = true
+  const xadrez = modPodiums.find((m) => m.modality.id === 'xadrez-aberto')!;
+  assert.equal(xadrez.categories.length, 1);
+  assert.equal(xadrez.categories[0].is_default_category, true);
+
+  // Futsal coletivo deve resolver avatar da equipe e placar da final
+  const futsal = modPodiums.find((m) => m.modality.id === 'futsal-masc')!;
+  assert.equal(futsal.categories[0].entries[0].team_avatar_key, 'a');
+  assert.equal(futsal.categories[0].entries[0].campus_name, 'Campus Brasília');
+  assert.equal(futsal.categories[0].entries[0].score_time_detail, 'Final: 3 x 1');
+
+  // Consistência 100% com o Ranking por Campus
+  const campusRankings = calculateCampusRankings({
+    campuses: CAMPUSES,
+    modalities: MODALITIES,
+    teams: TEAMS,
+    matches,
+    podiums,
+    viewMode: 'hybrid',
+  });
+  const totalMedalsByModality = modPodiums.reduce((acc, m) => acc + m.total_medals, 0);
+  const totalMedalsByCampus = campusRankings.reduce((acc, c) => acc + c.total_medals, 0);
+  assert.equal(totalMedalsByModality, totalMedalsByCampus);
 });

@@ -14,8 +14,10 @@ import {
   RankingViewMode,
 } from '../../lib/campusRanking';
 import { M3Card } from '../m3/M3Card';
+import { ModalityPodiumsView } from './ModalityPodiumsView';
 import {
   Trophy,
+  Medal,
   Building2,
   ChevronDown,
   Users,
@@ -129,6 +131,7 @@ export const HybridMedalsTable: React.FC<HybridMedalsTableProps> = ({
   teams,
   podiums,
 }) => {
+  const [sectionView, setSectionView] = useState<'campus' | 'modality'>('campus');
   const [viewMode, setViewMode] = useState<RankingViewMode>('hybrid');
   const [expandedCampusId, setExpandedCampusId] = useState<string | null>(null);
 
@@ -172,65 +175,128 @@ export const HybridMedalsTable: React.FC<HybridMedalsTableProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho da Seção e Alternador de Modo */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-m3-surface-container dark:bg-m3-surface-container-dark p-4 sm:p-5 rounded-m3-lg border border-m3-outline-variant/30">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold font-['Outfit'] text-slate-900 dark:text-white flex items-center gap-2">
-            <Trophy className="text-amber-500 w-6 h-6" />
-            Pontuação Geral dos Jogos • JIS-IFB 2026
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            {viewMode === 'hybrid' &&
-              'Modelo Ponderado Oficial: 1º Lugar (Ouro) = 10 pts, 2º Lugar (Prata) = 7 pts, 3º Lugar (Bronze) = 5 pts'}
-            {viewMode === 'olympic' &&
-              'Quadro Olímpico: Ordenação prioritária por Ouro > Prata > Bronze'}
-            {viewMode === 'points' &&
-              'Apenas Pontuação: Comparativo da pontuação ponderada oficial por Campus'}
-          </p>
-          <p className="text-[11px] font-medium text-m3-primary dark:text-m3-primary-dark mt-1">
-            Clique em qualquer unidade ou nos cards do Top 3 para visualizar as modalidades conquistadas.
-          </p>
+      {/* Cabeçalho da Seção e Sub-abas Principais (Por Campus vs Por Modalidade) */}
+      <div className="bg-m3-surface-container dark:bg-m3-surface-container-dark p-4 sm:p-5 rounded-m3-lg border border-m3-outline-variant/30 space-y-4">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold font-['Outfit'] text-slate-900 dark:text-white flex items-center gap-2">
+              <Trophy className="text-amber-500 w-6 h-6" />
+              Pontuação Geral dos Jogos • JIS-IFB 2026
+            </h2>
+            {sectionView === 'campus' ? (
+              <>
+                <p className="text-xs text-slate-500 mt-1">
+                  {viewMode === 'hybrid' &&
+                    'Modelo Ponderado Oficial: 1º Lugar (Ouro) = 10 pts, 2º Lugar (Prata) = 7 pts, 3º Lugar (Bronze) = 5 pts'}
+                  {viewMode === 'olympic' &&
+                    'Quadro Olímpico: Ordenação prioritária por Ouro > Prata > Bronze'}
+                  {viewMode === 'points' &&
+                    'Apenas Pontuação: Comparativo da pontuação ponderada oficial por Campus'}
+                </p>
+                <p className="text-[11px] font-medium text-m3-primary dark:text-m3-primary-dark mt-1">
+                  Clique em qualquer unidade ou nos cards do Top 3 para visualizar as modalidades conquistadas.
+                </p>
+              </>
+            ) : (
+              <p className="text-xs text-slate-500 mt-1">
+                Consulte os pódios oficiais (1º Ouro, 2º Prata e 3º Bronze) organizados por modalidade esportiva e prova.
+              </p>
+            )}
+          </div>
+
+          {/* 2 Sub-abas Principais: Ranking por Campus vs Premiação por Modalidade */}
+          <div
+            role="tablist"
+            aria-label="Modo de consulta da Pontuação Geral"
+            className="inline-flex rounded-m3-full p-1 bg-m3-surface-container-high dark:bg-m3-surface-container-high-dark border border-m3-outline-variant/40 self-stretch sm:self-auto"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sectionView === 'campus'}
+              onClick={() => setSectionView('campus')}
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-m3-full text-xs font-bold transition-all ${
+                sectionView === 'campus'
+                  ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Building2 size={14} />
+              <span>Ranking por Campus</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sectionView === 'modality'}
+              onClick={() => setSectionView('modality')}
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-m3-full text-xs font-bold transition-all ${
+                sectionView === 'modality'
+                  ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Medal size={14} />
+              <span>Premiação por Modalidade</span>
+            </button>
+          </div>
         </div>
 
-        {/* Seletor Segmentado de Visualização */}
-        <div className="inline-flex rounded-m3-full p-1 bg-m3-surface-container-high dark:bg-m3-surface-container-high-dark border border-m3-outline-variant/40 self-stretch sm:self-auto justify-center">
-          <button
-            type="button"
-            onClick={() => setViewMode('hybrid')}
-            className={`px-3.5 py-1.5 rounded-m3-full text-xs font-bold transition-all ${
-              viewMode === 'hybrid'
-                ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            Modelo Híbrido
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('olympic')}
-            className={`px-3.5 py-1.5 rounded-m3-full text-xs font-bold transition-all ${
-              viewMode === 'olympic'
-                ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            Quadro Olímpico
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('points')}
-            className={`px-3.5 py-1.5 rounded-m3-full text-xs font-bold transition-all ${
-              viewMode === 'points'
-                ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            Apenas Pontos
-          </button>
-        </div>
+        {/* Seletor de Critério de Exibição (visível apenas em Ranking por Campus) */}
+        {sectionView === 'campus' && (
+          <div className="pt-3 border-t border-m3-outline-variant/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Critério de visualização do quadro:
+            </span>
+            <div className="inline-flex rounded-m3-full p-1 bg-m3-surface-container-high dark:bg-m3-surface-container-high-dark border border-m3-outline-variant/40 self-stretch sm:self-auto justify-center">
+              <button
+                type="button"
+                onClick={() => setViewMode('hybrid')}
+                className={`px-3.5 py-1.5 rounded-m3-full text-xs font-bold transition-all ${
+                  viewMode === 'hybrid'
+                    ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Modelo Híbrido
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('olympic')}
+                className={`px-3.5 py-1.5 rounded-m3-full text-xs font-bold transition-all ${
+                  viewMode === 'olympic'
+                    ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Quadro Olímpico
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('points')}
+                className={`px-3.5 py-1.5 rounded-m3-full text-xs font-bold transition-all ${
+                  viewMode === 'points'
+                    ? 'bg-m3-primary text-white shadow-sm dark:bg-m3-primary-dark dark:text-black font-extrabold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Apenas Pontos
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Destaque do Top 3 (Pódio Geral da Competição — Clicável) */}
+      {sectionView === 'modality' ? (
+        <ModalityPodiumsView
+          campuses={campuses}
+          modalities={modalities}
+          teams={teams}
+          matches={matches}
+          podiums={podiums}
+        />
+      ) : (
+        <>
+          {/* Destaque do Top 3 (Pódio Geral da Competição — Clicável) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {sortedList.slice(0, 3).map((item, index) => {
           const podiumStyles = [
@@ -536,6 +602,8 @@ export const HybridMedalsTable: React.FC<HybridMedalsTableProps> = ({
           </table>
         </div>
       </M3Card>
+        </>
+      )}
     </div>
   );
 };
